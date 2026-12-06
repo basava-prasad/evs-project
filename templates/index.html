@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>EcoRoute AI Maps</title>
+  <link rel="icon" href="data:,">
+  <script>
+    // theme before first paint: saved choice, else the system setting
+    (() => { let t = null; try { t = localStorage.getItem('ecoroute-theme'); } catch (e) {}
+      document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); })();
+  </script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/insights.css') }}">
+</head>
+<body>
+<div id="map" aria-label="Map"></div>
+
+<aside id="panel">
+  <!-- 1. search -->
+  <div id="searchCard" class="card searchbar">
+    <span class="brandmark" title="EcoRoute AI">🌿</span>
+    <input id="searchInput" type="text" placeholder="Search in Bengaluru" autocomplete="off" aria-label="Search places">
+    <button id="openDirections" class="iconbtn accent" title="Directions" aria-label="Directions">
+      <svg viewBox="0 0 24 24"><path d="M21.7 11.3 12.7 2.3a1 1 0 0 0-1.4 0l-9 9a1 1 0 0 0 0 1.4l9 9a1 1 0 0 0 1.4 0l9-9a1 1 0 0 0 0-1.4zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5z"/></svg>
+    </button>
+  </div>
+  <div id="placeCard" class="card place" hidden>
+    <h2 id="placeName"></h2>
+    <p id="placeDetail" class="muted"></p>
+    <div class="row">
+      <button id="placeTo" class="pill primary">Directions</button>
+      <button id="placeFrom" class="pill">Start here</button>
+    </div>
+  </div>
+
+  <!-- 2. directions -->
+  <div id="directions" class="sheet" hidden>
+    <div class="dir-head">
+      <div class="vehicles" role="radiogroup" aria-label="Vehicle">
+        {% for v in vehicles %}
+        <button type="button" role="radio" class="vehicle{{ ' on' if loop.first }}" aria-checked="{{ 'true' if loop.first else 'false' }}" data-key="{{ v.key }}" title="{{ v.note }}">{{ v.label }}</button>
+        {% endfor %}
+        <button id="closeDirections" class="iconbtn" title="Close directions" aria-label="Close directions">✕</button>
+      </div>
+      <div class="od">
+        <div class="od-icons"><span class="o"></span><span class="dots"></span><span class="d"></span></div>
+        <div class="od-fields">
+          <input id="from" type="text" placeholder="Choose starting point, or click on the map" autocomplete="off" aria-label="Starting point">
+          <input id="to" type="text" placeholder="Choose destination" autocomplete="off" aria-label="Destination">
+        </div>
+        <button id="swap" class="iconbtn" title="Reverse start and destination" aria-label="Swap">⇅</button>
+      </div>
+      <div class="when">
+        <select id="whenMode" aria-label="Departure"><option value="now">Leave now</option><option value="at">Depart at</option></select>
+        <input id="whenAt" type="datetime-local" hidden aria-label="Departure time">
+        <button id="myLocation" class="link">Use my location</button>
+      </div>
+    </div>
+    <div id="notice" class="notice" hidden></div>
+    <div id="loading" class="loading" hidden><span></span> Finding routes…</div>
+    <div id="routes"></div>
+    <div id="insights" class="insights" hidden>
+      <div class="insights-title">Trip insights</div>
+      <div class="insights-grid">
+        <button type="button" class="ins-btn" data-tab="time"><b>Best time to leave</b><span>CO₂ and time for every hour</span></button>
+        <button type="button" class="ins-btn" data-tab="modes"><b>Other ways to travel</b><span>Metro, bus, two-wheeler, cycle…</span></button>
+        <button type="button" class="ins-btn" data-tab="meaning"><b>What the CO₂ means</b><span>Trees, phone charges, a year of commuting</span></button>
+        <button type="button" id="printReport" class="ins-btn"><b>Trip report</b><span>Print or save as PDF for your project file</span></button>
+      </div>
+    </div>
+    <div id="dataNote" class="data-note" hidden></div>
+  </div>
+
+  <!-- 3. step list -->
+  <div id="details" class="sheet" hidden>
+    <div class="details-head">
+      <button id="backToRoutes" class="iconbtn" aria-label="Back to routes">←</button>
+      <div><h2 id="detailsTitle"></h2><p id="detailsSub" class="muted"></p></div>
+    </div>
+    <div class="row pad"><button id="startFromDetails" class="pill primary">▲ Start</button></div>
+    <ol id="steps"></ol>
+  </div>
+  <div id="suggest" class="suggest" hidden role="listbox"></div>
+</aside>
+
+<div id="mapButtons">
+  <button id="btnTraffic" class="mapbtn" title="Show traffic">Traffic</button>
+  <button id="btnSatellite" class="mapbtn" title="Satellite view">Satellite</button>
+  <button id="btnDatasets" class="mapbtn" title="Datasets used by EcoRoute AI">Datasets</button>
+  <button id="btnTheme" class="mapbtn" title="Switch between light and dark theme" aria-pressed="false">Dark</button>
+</div>
+<div id="legend" class="card" hidden>
+  <div class="legend-head">
+    <b>Traffic</b>
+    <div class="seg" role="radiogroup" aria-label="Traffic view">
+      <button type="button" role="radio" class="on" aria-checked="true" data-mode="lines">Roads</button>
+      <button type="button" role="radio" aria-checked="false" data-mode="heat">Heatmap</button>
+    </div>
+  </div>
+  <div id="legendRamp" class="ramp"></div>
+  <div class="ramp-labels"><span id="legendLow">Jammed</span><span id="legendHigh">Free flow</span></div>
+  <div id="trafficSummary" class="legend-summary"></div>
+</div>
+
+<!-- 4. navigation -->
+<div id="navTop" hidden>
+  <div class="banner">
+    <div id="navIcon" class="nav-icon"></div>
+    <div><div id="navDistance" class="nav-distance"></div><div id="navText" class="nav-text"></div></div>
+  </div>
+  <div id="navThen" class="then" hidden></div>
+</div>
+<div id="navBottom" hidden>
+  <button id="navExit" class="round" aria-label="Exit navigation">✕</button>
+  <div class="eta"><div id="navMins"></div><div id="navRest" class="muted"></div></div>
+  <div class="nav-tools">
+    <button id="navPause" class="pill">Pause</button>
+    <button id="navSpeed" class="pill" title="Simulation speed">5×</button>
+    <button id="navVoice" class="pill" aria-pressed="true">🔊</button>
+    <button id="navGps" class="pill" title="Follow my real GPS position">Use GPS</button>
+  </div>
+</div>
+<button id="recenter" class="pill primary" hidden>▲ Re-centre</button>
+<div id="toast" role="status" hidden></div>
+
+<!-- 5. dialogs: score breakdown and datasets -->
+<div id="modal" class="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <button id="modalBack" class="iconbtn" aria-label="Back" hidden>←</button>
+      <h2 id="modalTitle"></h2>
+      <button id="modalClose" class="iconbtn" aria-label="Close">✕</button>
+    </div>
+    <div id="modalBody" class="modal-body"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="{{ url_for('static', filename='js/guidance.js') }}"></script>
+<script src="{{ url_for('static', filename='js/insights.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

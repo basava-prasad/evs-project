@@ -1,0 +1,128 @@
+# =============================================================================
+# EcoRoute AI - dataset category registry (single source of truth)
+#
+# Every tool (inspection, validation, folder guides) reads this file.
+# The KEY of each entry must equal the folder name under data/raw/.
+# `extensions` lists the formats EXPECTED in that folder; other formats are
+# still inspected but flagged so you can double-check placement.
+# An empty extension list means "any format accepted".
+# =============================================================================
+
+road_network:
+  title: Road Network
+  processed_folder: road_network
+  description: >
+    OpenStreetMap road network and road attributes: segment geometry,
+    connectivity, road classification, lanes, length, surface, speed limits,
+    and (if available) per-segment elevation / gradient.
+  extensions: [.osm, .pbf, .osm.pbf, .graphml, .geojson, .shp, .gpkg, .csv]
+  contents:
+    - OpenStreetMap road network extract
+    - Road segment geometry and connectivity (nodes / edges)
+    - Road classification (OSM highway tag), number of lanes, road length
+    - Road surface type, speed limits (where tagged)
+    - Road elevation, gradient and slope per segment
+
+traffic:
+  title: Traffic
+  processed_folder: traffic
+  description: >
+    Observed or historical traffic conditions: volumes, vehicle counts,
+    speeds, density, congestion levels, flow, peak-hour and time-dependent
+    traffic, and traffic-camera vehicle detection datasets (images + labels).
+  extensions: [.csv, .parquet, .json, .xml, .jpg, .jpeg, .png, .txt]
+  contents:
+    - Historical traffic volume / vehicle counts
+    - Average vehicle speed, traffic density, flow
+    - Congestion levels, peak-hour and time-dependent traffic
+    - Traffic camera vehicle-detection datasets (images + annotation files)
+
+vehicle:
+  title: Vehicle Specifications
+  processed_folder: vehicle
+  description: >
+    Vehicle characteristics: category, dimensions, engine capacity, weight,
+    fuel type, engine specs, efficiency, EV specifications, battery capacity
+    and EV energy consumption.
+  extensions: [.csv, .xlsx, .xls, .json]
+  contents:
+    - Vehicle categories, dimensions, weight
+    - Engine capacity and specifications, fuel type
+    - Vehicle efficiency ratings
+    - Electric vehicle specifications, battery capacity, energy consumption
+
+fuel_consumption:
+  title: Fuel Consumption
+  processed_folder: fuel_consumption
+  description: >
+    Fuel economy and consumption under different driving conditions (urban,
+    highway, idle), and speed- / acceleration-dependent consumption.
+  extensions: [.csv, .xlsx, .xls, .json]
+  contents:
+    - Vehicle fuel economy (combined / urban / highway)
+    - Idle fuel consumption
+    - Speed-dependent and acceleration-dependent fuel consumption
+
+emissions:
+  title: Emissions
+  processed_folder: emissions
+  description: >
+    Vehicle and fuel emission factors (CO2, CO, NOx, PM2.5, PM10), road
+    transport emission inventories (tabular or gridded), and grid-electricity
+    emission factors for EV emissions.
+  extensions: [.csv, .xlsx, .xls, .json, .nc, .netcdf, .parquet]
+  contents:
+    - CO2, CO, NOx, PM2.5, PM10 emission factors
+    - Vehicle-specific and fuel-based emission factors
+    - Road-transport emission inventories (incl. gridded NetCDF)
+    - Electricity-grid emission factors for EVs
+
+air_quality:
+  title: Air Quality
+  processed_folder: environmental
+  description: >
+    Pollutant concentrations and AQI (PM2.5, PM10, NO2, SO2, CO, O3), from
+    monitoring stations or spatial / satellite products, historical and
+    time-dependent.
+  extensions: [.csv, .xlsx, .xls, .json, .geojson, .nc]
+  contents:
+    - PM2.5, PM10, NO2, SO2, CO, O3, AQI
+    - Station-based measurements (with station coordinates)
+    - Spatial / gridded air-quality products
+    - Historical, time-dependent observations
+
+weather:
+  title: Weather
+  processed_folder: environmental
+  description: >
+    Meteorological observations or reanalysis: temperature, humidity,
+    rainfall, wind speed, atmospheric and weather-related road conditions.
+  extensions: [.csv, .json, .nc]
+  contents:
+    - Temperature, humidity, rainfall, wind speed
+    - Atmospheric conditions
+    - Weather-related road conditions
+
+elevation:
+  title: Elevation
+  processed_folder: road_network
+  description: >
+    Digital Elevation Models and terrain data used to derive road gradient
+    and slope.
+  extensions: [.tif, .tiff, .asc, .dem, .hgt, .csv]
+  contents:
+    - Digital Elevation Models (DEM rasters)
+    - Terrain elevation points
+    - Road gradient / slope measurements
+
+external:
+  title: External / Reference
+  processed_folder: null
+  description: >
+    Research, benchmark, supplementary and third-party datasets that do not
+    fit any category above. Any format is accepted.
+  extensions: []
+  contents:
+    - Research datasets from papers
+    - Benchmark datasets
+    - Supplementary / third-party datasets

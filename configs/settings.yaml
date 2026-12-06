@@ -1,0 +1,47 @@
+# =============================================================================
+# EcoRoute AI - tool settings
+# Values here tune the inspection / validation tools. They contain NO
+# assumptions about dataset contents.
+# =============================================================================
+
+project:
+  name: EcoRoute AI
+  # Approximate bounding box of the Bengaluru metropolitan region (WGS84).
+  # Used ONLY for an informational "share of points inside study area" check.
+  # Adjust if your study area differs.
+  study_area:
+    name: Bengaluru (approximate metropolitan extent)
+    min_lon: 77.30
+    min_lat: 12.70
+    max_lon: 77.95
+    max_lat: 13.30
+
+inspection:
+  sample_rows: 5               # sample records shown per table
+  sample_cell_width: 60        # truncate long cell values in reports
+  large_file_mb: 250           # above this, tabular files are profiled in chunks
+  chunk_rows: 250000           # rows per chunk for large CSV / Parquet files
+  max_excel_sheets: 25
+  max_vector_layers: 10
+  max_netcdf_groups: 10
+  netcdf_max_elements_for_stats: 50000000   # skip missing-value counts above this
+  raster_max_pixels_for_stats: 4000000      # rasters are decimated above this
+  xml_max_elements: 2000000                 # stop counting XML elements after this
+  osm_pbf_mode: full           # full = scan every block of the PBF (parallel, cached for large files); header = header block only
+  osm_pbf_workers: auto        # worker processes for the PBF scan: auto = min(8, CPUs - 2), or an integer
+  collection_threshold: 50     # >N files with same extension in one folder -> treated as one collection
+  collection_mode: all         # all = inspect/validate EVERY file of a collection; sample = evenly spaced subset
+  collection_sample_size: 200  # files per collection in sample mode (skipped files are always listed)
+  collection_sample_files: 3   # files whose FULL details are shown in the report (all files are still analysed)
+  max_columns_in_markdown: 60  # JSON report always contains all columns
+
+validation:
+  max_rows: 2000000            # rows loaded per table for validation (larger files are sampled from the top)
+  missing_warn_pct: 5.0
+  missing_error_pct: 50.0
+  duplicate_warn_pct: 1.0
+  numeric_text_ratio: 0.95     # object column treated as "numbers stored as text" above this parse ratio
+  timestamp_parse_min_ratio: 0.90
+  timestamp_probe_values: 500  # values sampled to decide whether a text column holds timestamps
+  sentinel_values: [-999, -9999, -99999, 9999, 99999]   # common "missing" placeholder codes (reported, never changed)
+  categorical_unique_limit: 30 # max unique values listed for classification-like columns

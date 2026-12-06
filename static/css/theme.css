@@ -1,0 +1,21 @@
+/* Colour tokens for the light and dark themes. The theme is set on <html data-theme="light|dark">. */
+:root{
+  color-scheme:light;
+  --blue:#1a73e8;--green:#188038;--purple:#b0369c;--nav:#0b6e4f;
+  --text:#202124;--text2:#3c4043;--muted:#5f6368;--faint:#9aa0a6;
+  --surface:#fff;--subtle:#f8f9fa;--hover:#f1f3f4;--line:#e8eaed;--border:#dadce0;--page:#e8eaed;
+  --accent-bg:#e8f0fe;--green-bg:#e6f4ea;--green-bg2:#ceead6;--green-text:#137333;
+  --warn-bg:#fef7e0;--err-bg:#fce8e6;--err-text:#a50e0e;
+  --shadow:0 1px 4px rgba(0,0,0,.3),0 0 0 1px rgba(0,0,0,.02);
+  --route-fastest:#1a73e8;--route-eco:#188038;--route-balanced:#b0369c;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --blue:#8ab4f8;--green:#34a853;--purple:#d55fbf;--nav:#0b5a42;
+  --text:#e8eaed;--text2:#c4c7c5;--muted:#9aa0a6;--faint:#6f7378;
+  --surface:#202124;--subtle:#28292c;--hover:#303134;--line:#3c4043;--border:#5f6368;--page:#121212;
+  --accent-bg:#1f2a3d;--green-bg:#1e3326;--green-bg2:#264430;--green-text:#81c995;
+  --warn-bg:#3a3220;--err-bg:#3c2120;--err-text:#f6aea9;
+  --shadow:0 1px 4px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.06);
+  --route-fastest:#4c8df6;--route-eco:#34a853;--route-balanced:#d55fbf;
+}

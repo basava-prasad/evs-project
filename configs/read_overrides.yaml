@@ -1,0 +1,40 @@
+# =============================================================================
+# EcoRoute AI - per-dataset READ OVERRIDES
+#
+# Use this only for files the automatic reader gets wrong (wrong delimiter,
+# garbled characters, header not on the first row, data on another Excel
+# sheet, comma decimals, ...). Original files are NEVER modified - these
+# options only change how the tools read them.
+#
+# Keys are path patterns relative to data/raw/ (forward slashes):
+#   "folder/"            -> every file in that folder (recursive)
+#   "folder/*.csv"       -> glob pattern
+#   "folder/file.xlsx"   -> one file
+# When several patterns match a file, their options are merged in the order
+# written here (later entries win).
+#
+# Supported options (all optional):
+#   delimiter:  ";"            CSV field separator (use "\t" for tab)
+#   encoding:   "cp1252"       text encoding (utf-8, utf-8-sig, cp1252, latin-1, utf-16, ...)
+#   header_row: 2              0-based row holding the column names, counted AFTER skip_rows
+#                              are removed (pandas semantics); null = file has no header;
+#                              a list (e.g. [0, 1]) = multi-row header
+#   skip_rows:  3              number of leading rows to drop, or a list of 0-based row numbers
+#   sheet:      "Data"         Excel sheet name or 0-based index; a list selects several
+#   decimal:    ","            decimal separator
+#   thousands:  "."            thousands separator
+#   na_values:  ["-", "NA"]    extra strings to treat as missing
+#
+# Example (commented out - edit to match a real file after inspecting it):
+#
+# overrides:
+#   "air_quality/<source_folder>/*.csv":
+#     delimiter: ";"
+#     decimal: ","
+#     encoding: "cp1252"
+#   "vehicle/<workbook>.xlsx":
+#     sheet: "<sheet name>"
+#     header_row: 2
+# =============================================================================
+
+overrides: {}

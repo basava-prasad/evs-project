@@ -1,0 +1,48 @@
+# =============================================================================
+# EcoRoute AI - Python dependencies
+# Target interpreter: Python 3.11.x (64-bit, Windows 11)
+# All packages ship pre-built Windows wheels for CPython 3.11 (no compiler needed).
+# The web app (app.py) uses Flask.
+# =============================================================================
+
+# --- Core numerics / tabular data -------------------------------------------
+numpy==2.1.3            # array math; base for every other scientific package
+pandas==2.2.3           # tabular datasets (traffic, vehicle, fuel, emissions, AQ)
+pyarrow==18.0.0         # Parquet read/write (fast, columnar storage for processed data)
+openpyxl==3.1.5         # .xlsx reading for Excel-based datasets (e.g., emission factor tables)
+
+# --- Machine learning (training happens in a later phase) -------------------
+scikit-learn==1.5.2     # Random Forest, Gradient Boosting, metrics, CV
+xgboost==2.1.3          # gradient-boosted trees; CUDA-capable on the RTX 4050
+
+# --- Geospatial ---------------------------------------------------------------
+shapely==2.0.6          # geometry objects (road segments, points)
+pyproj==3.7.0           # CRS definitions and coordinate transformations
+pyogrio==0.10.0         # fast GDAL-backed vector I/O (.shp, .gpkg, .geojson) for GeoPandas
+geopandas==1.0.1        # spatial DataFrames
+networkx==3.4.2         # road graph representation; Dijkstra / A* (later phase)
+osmnx==2.0.0            # OpenStreetMap road-network loading, .graphml I/O
+rasterio==1.4.2         # DEM / GeoTIFF reading for elevation & road gradient
+osmium==4.3.2           # PyOsmium/libosmium: streaming OSM PBF reading (win_amd64 cp311 wheel)
+psutil==7.2.2           # process memory reporting during large extractions
+
+# --- Multidimensional / scientific formats -----------------------------------
+xarray==2024.10.0       # labelled N-D arrays (NetCDF emission / AQ / weather grids)
+netCDF4==1.7.2          # NetCDF backend for xarray
+
+# --- Visualisation -------------------------------------------------------------
+matplotlib==3.9.2
+seaborn==0.13.2
+pyparsing==3.2.3        # matplotlib dependency; 3.3+ prints deprecation noise with matplotlib 3.9
+
+# --- Utilities -------------------------------------------------------------------
+python-dotenv==1.0.1    # loads .env configuration
+PyYAML==6.0.2           # YAML config files in configs/
+tqdm==4.67.0            # progress bars for long scans
+
+# --- Notebooks & testing ---------------------------------------------------------
+ipykernel==6.29.5       # lets VS Code / Cursor run notebooks with this venv
+pytest==8.3.3
+
+# --- Web dashboard -----------------------------------------------------------------
+Flask==3.1.2
