@@ -4,7 +4,15 @@
   const $ = id => document.getElementById(id);
   // route colours come from the theme (css/theme.css), so they follow light / dark
   const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  const route = (label, key) => ({ label, get color() { return cssVar(`--route-${key}`); } });
+  const route = (label, key) => ({ label, base: label, key, get color() { return cssVar(`--route-${this.key}`); } });
+  // the server names each route for this trip (e.g. "Fastest · Eco" when the fastest also burns the least fuel).
+  // Green always marks the route that really is the eco choice, so in that case Fastest turns green and the
+  // "Second Best" route takes the blue.
+  const applyLabels = routes => {
+    for (const k in ROUTES) { ROUTES[k].label = ROUTES[k].base; ROUTES[k].key = k; }
+    for (const r of routes) if (ROUTES[r.id] && r.label) ROUTES[r.id].label = r.label;
+    if (ROUTES.fastest.label.includes('Eco')) { ROUTES.fastest.key = 'eco'; ROUTES.eco.key = 'fastest'; }
+  };
   const ROUTES = { fastest: route('Fastest', 'fastest'), eco: route('Eco', 'eco'), balanced: route('Balanced', 'balanced') };
   const STYLES = { light: 'https://tiles.openfreemap.org/styles/liberty', dark: 'https://tiles.openfreemap.org/styles/dark' };
   const isDark = () => document.documentElement.dataset.theme === 'dark';
@@ -267,7 +275,7 @@
     try {
       const data = await api(`/api/route?${q}`);
       if (id !== state.request) return;
-      state.result = data; state.routes = data.routes;
+      state.result = data; state.routes = data.routes; applyLabels(state.routes);
       if (!state.routes.some(r => r.id === state.selected)) state.selected = 'fastest';
       renderRoutes(); drawRoutes(); fitRoutes();
       history.replaceState(null, '', `?${q}`);
@@ -611,7 +619,7 @@
       const q = new URLSearchParams({ from: `${point[1]},${point[0]}`, to: latlon(state.to), vehicle: state.vehicle, departure: '' });
       const data = await api(`/api/route?${q}`);
       if (nav !== session) return;
-      state.result = data; state.routes = data.routes; if (!selectedRoute()) state.selected = 'fastest';
+      state.result = data; state.routes = data.routes; applyLabels(state.routes); if (!selectedRoute()) state.selected = 'fastest';
       renderRoutes(); nav.path = G.prepare(selectedRoute()); nav.s = 0; nav.said = new Set(); nav.off = 0; nav.drawn = -100; drawRoutes();
     } catch (e) { toast(e.message); if (nav === session) nav.off = 0; }
   }
