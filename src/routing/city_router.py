@@ -17,7 +17,9 @@ Why three *different* routes
 On many trips the quickest path also burns the least fuel, so three separate optimisations return one path three
 times. The planner therefore collects genuinely different candidate paths (each shares at most ``MAX_SHARE`` of its
 length with another) and gives each preference the best one *not already shown*. Every number stays the route's real
-estimate: if the "Eco" alternative burns more than the fastest route, the result says so.
+estimate: if the "Eco" alternative burns more than the fastest route, the result says so, and the labels follow:
+the fastest route is shown as "Fastest · Eco", the leftover route as "Second Best", and the third as
+"Cleaner Air" when it has the lowest emission exposure.
 """
 from __future__ import annotations
 
@@ -757,3 +759,16 @@ class CityRouter:
                              "Best alternative: " + r["note"][0].lower() + r["note"][1:])
             elif r["shared_with_fastest"] > MAX_SHARE:
                 r["note"] += f" Follows the fastest route for {r['shared_with_fastest']:.0%} of the way."
+        # display labels: "Eco" only goes on a route that really burns the least fuel. When the fastest route is
+        # also the thriftiest, it carries both labels and the runner-up is called "Second Best". The balanced route
+        # then cannot sit between the two (the ideal mix is the fastest route itself, already shown), so it is the
+        # third-best path; when its one real merit is the cleanest air of the three, it is named for that.
+        labels = {"fastest": "Fastest", "eco": "Eco", "balanced": "Balanced"}
+        for r in routes:
+            r["label"] = labels.get(r["id"], r["id"].capitalize())
+        eco = next((r for r in routes if r["id"] == "eco"), None)
+        bal = next((r for r in routes if r["id"] == "balanced"), None)
+        if eco is not None and eco["fuel_l"] >= fast["fuel_l"]:
+            fast["label"], eco["label"] = "Fastest · Eco", "Second Best"
+            if bal is not None and bal["exposure"] < min(fast["exposure"], eco["exposure"]) - 1:
+                bal["label"] = "Cleaner Air"

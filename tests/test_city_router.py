@@ -83,6 +83,15 @@ def test_three_routes_are_always_different(tmp_path, a, b):
         assert r["co2_kg"] == pytest.approx(r["fuel_l"] * 2.348, rel=1e-3)
     assert routes[1]["fuel_l"] <= routes[2]["fuel_l"] + 1e-9                # eco is the thriftier alternative
     assert all(r["shared_with_fastest"] <= 0.97 for r in routes[1:])
+    # "Eco" is only ever shown on the route that really burns the least fuel
+    eco_labelled = [r for r in routes if "Eco" in r["label"]]
+    assert len(eco_labelled) == 1 and eco_labelled[0]["lowest_fuel"]
+    if routes[1]["fuel_l"] >= fast["fuel_l"]:
+        assert (fast["label"], routes[1]["label"]) == ("Fastest · Eco", "Second Best")
+        cleaner = routes[2]["exposure"] < min(fast["exposure"], routes[1]["exposure"]) - 1
+        assert routes[2]["label"] == ("Cleaner Air" if cleaner else "Balanced")
+    else:
+        assert (fast["label"], routes[1]["label"], routes[2]["label"]) == ("Fastest", "Eco", "Balanced")
 
 
 def test_a_single_road_is_reported_honestly(tmp_path):

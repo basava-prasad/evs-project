@@ -18,6 +18,8 @@
   try {
     const [plan, from, to, sets] = await Promise.all([api(`/api/route?${trip}`), api(`/api/reverse?at=${trip.get('from')}`), api(`/api/reverse?at=${trip.get('to')}`), api('/api/datasets')]);
     const routes = plan.routes, r = routes.find(x => x.id === selected) || routes[0];
+    for (const x of routes) if (ROUTES[x.id] && x.label) ROUTES[x.id].label = x.label;
+    if (ROUTES.fastest.label.includes('Eco')) [ROUTES.fastest.color, ROUTES.eco.color] = [ROUTES.eco.color, ROUTES.fastest.color];  // green marks the eco choice
     const dep = new Date(plan.departure);
     $('repTrip').textContent = `${from.name} → ${to.name}`;
     $('repMeta').textContent = `${plan.vehicle.label} · departing ${dep.toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })} · chosen route: ${ROUTES[r.id].label}`;

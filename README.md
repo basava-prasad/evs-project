@@ -2,15 +2,19 @@
 
 EcoRoute AI is an academic AI/ML project that recommends **sustainable routes** in Bengaluru, Karnataka. Instead of returning only the shortest or fastest path, it weighs travel efficiency against environmental impact.
 
+> Preparing slides? [PROJECT_README.md](PROJECT_README.md) is a one-section-per-slide summary of the project and its results.
+
 ## 1. What EcoRoute AI is
 
-EcoRoute AI is a multi-objective, congestion-aware route recommendation engine. For a given origin, destination, departure time and vehicle, it will return three options:
+EcoRoute AI is a multi-objective, congestion-aware route recommendation engine. For a given origin, destination, departure time and vehicle, it returns three different routes:
 
 | Route | Optimises for |
 |---|---|
 | **Fastest** | Minimum predicted travel time under current/expected congestion |
 | **Eco-friendly** | Minimum fuel/energy use, CO2 emissions and pollution exposure |
 | **Balanced** | A weighted trade-off between time and environmental cost |
+
+The labels follow the numbers, so a route is only called Eco when it really burns the least fuel; see [Route labels and colours](#route-labels-and-colours).
 
 ## 2. Objectives
 
@@ -26,7 +30,7 @@ cd "C:\Users\basu1\OneDrive\Desktop\final evs\EcoRoute-AI"
 .\.venv\Scripts\python.exe app.py --open          # http://127.0.0.1:5000
 ```
 
-Search two places (or click the map) to get **Fastest**, **Eco** and **Balanced** routes with turn-by-turn directions, then press **Start** for navigation (a simulated drive, or "Use GPS" to follow your real position).
+Search two places (or click the map) to get three routes (**Fastest**, **Eco** and **Balanced**, relabelled when the fastest is also the greenest) with turn-by-turn directions, then press **Start** for navigation (a simulated drive, or "Use GPS" to follow your real position).
 
 First-time setup, or after changing data (these write only to `data/`, `models/` and `docs/`, never to `data/raw/`):
 
@@ -57,7 +61,7 @@ Keep `python main.py live-traffic collect` running to give the app fresh reading
 
 ### Dark theme
 
-The **Dark / Light** map button switches the whole app, including the base map (OpenFreeMap `dark` style), panels, dialogs and charts. Route colours have their own dark-theme shades, checked for colour-blind separation. The choice is remembered in the browser; until you choose, the app follows the system setting. The printed trip report always stays light. Colours live in `static/css/theme.css`.
+The **Dark / Light** map button switches the whole app, including the base map (OpenFreeMap `dark` style), panels, dialogs and charts. Route colours (blue, green, purple; see [Route labels and colours](#route-labels-and-colours)) have their own dark-theme shades, checked for colour-blind separation. The choice is remembered in the browser; until you choose, the app follows the system setting. The printed trip report always stays light. Colours live in `static/css/theme.css`.
 
 ### Trip insights and report
 
@@ -68,7 +72,21 @@ Under the routes, **Trip insights** opens:
 - **What the CO2 means:** tree-days, phone charges, LED-bulb hours, and the yearly total as a daily commute, with the savings from switching mode.
 - **Trip report** (`/report?...`): everything above plus the score breakdown, a route sketch and the data sources on one printable page (Print / save as PDF).
 
-The search runs over road segments, so every turn has a cost (right turns wait longer, U-turns are discouraged). The three routes are chosen to be different paths. When none of the other routes found uses less fuel than the quickest one, the Eco card says so instead of claiming a saving.
+The search runs over road segments, so every turn has a cost (right turns wait longer, U-turns are discouraged). The three routes are chosen to be different paths: any two share at most 80 % of their length.
+
+### Route labels and colours
+
+On many city trips the quickest route also burns the least fuel (smooth traffic, less idling). The app still shows three *different* paths, so the labels are set from each trip's real numbers instead of being fixed:
+
+| Situation | Route 1 | Route 2 | Route 3 |
+|---|---|---|---|
+| Another route really saves fuel | 🔵 **Fastest** | 🟢 **Eco** | 🟣 **Balanced** |
+| The fastest route is also the thriftiest | 🟢 **Fastest · Eco** | 🔵 **Second Best** | 🟣 **Cleaner Air** if it has the lowest emission exposure of the three (by more than 1 point), otherwise **Balanced** |
+
+- **Green always marks the route that truly burns the least fuel.** The second route's card also says so: "None of the other routes found saves fuel here: the fastest is also the most efficient."
+- **Why the third route is often slower and thirstier:** Balanced scores routes on 50 % time and 50 % eco cost (fuel weighted by pollution exposure). When the fastest route already wins on both, it *is* the best balance and is already shown, so the third slot gets the next clearly different path. Its usual merit is cleaner air and fewer signals, hence the **Cleaner Air** label.
+- The labels are set in `CityRouter._explain` (`src/routing/city_router.py`) and sent as each route's `label` in `/api/route`; the web app and the printed report use them, and swap the green and blue when the fastest route is the eco one.
+- Route test on the real map: the Eco route saves fuel over Fastest on 73 of 150 trips (up to 23 %); see [docs/ml/ROUTE_TEST_RESULTS.md](docs/ml/ROUTE_TEST_RESULTS.md).
 
 ### Limits
 
@@ -127,6 +145,8 @@ EcoRoute-AI/
 ├── tests/                   # pytest suite
 ├── logs/                    # runtime logs (git-ignored)
 ├── main.py                  # entry point
+├── app.py                   # Flask web app
+├── README.md  PROJECT_README.md (presentation summary)
 ├── requirements.txt  .env.example  .gitignore  pytest.ini
 ```
 
@@ -246,7 +266,7 @@ Optional: copy `.env.example` to `.env` to change the log level or override fold
 | `python main.py live-traffic [--dry-run] [--limit 10-20]` | One-off live TomTom traffic flow fetch for mapped Bengaluru roads. Needs `TOMTOM_API_KEY` in `.env.local` (Git-ignored) |
 | `python main.py live-traffic collect [--once]` / `build-history` | Scheduled, append-only collection of the 15 locations, and the ML-ready history table; see `docs/live_traffic/TOMTOM.md` |
 | `python scripts/create_folder_guides.py` | Regenerates `_FOLDER_GUIDE.md` in each raw folder from the YAML registry |
-| `python -m pytest -q` | Runs the test suite (31 tests; uses temporary files only; never touches `data/`) |
+| `python -m pytest -q` | Runs the test suite (about 370 tests; uses temporary files only; never touches `data/`). The 9 checks in `tests/test_web_app.py` currently fail because they look for a `frontend/` folder; the web files live in `templates/` and `static/` |
 
 **Configuration files:**
 - `configs/settings.yaml`: thresholds and collection mode.
