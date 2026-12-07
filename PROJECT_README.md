@@ -28,7 +28,7 @@
 
 1. Predict **congestion-dependent travel time** on Bengaluru roads with machine learning.
 2. Estimate **fuel consumption and CO₂ emissions** for each road segment and vehicle type.
-3. Recommend three different routes for every trip: **Fastest**, **Eco-friendly** and **Balanced**, labelled honestly from each trip's real numbers.
+3. Recommend three different routes for every trip: **Fastest · Eco**, **Second Best** and **Cleaner Air**, labelled honestly from each trip's real numbers.
 4. Give every route a **sustainability score (0–100, grade A–E)** so the environmental cost is easy to understand.
 5. Present it all in an easy-to-use **web map app** with turn-by-turn navigation.
 6. Be **honest**: the app never claims a saving that the numbers don't show.
@@ -42,7 +42,7 @@
 | **OpenStreetMap** (India extract) | Roads, one-ways, speed limits, traffic signals, turn restrictions, place names | Road network and search |
 | **TomTom live traffic** (collected for this project) | 2,995 speed readings at 15 Bengaluru locations over 19 days | Training the congestion model |
 | **VED: Vehicle Energy Dataset** (Ann Arbor, USA) | Second-by-second fuel use of real vehicles | Fuel-rate model (litres per hour at a given speed) |
-| **CHETNA-Road** gridded CO₂ emissions (Bengaluru, 2021) | Daily road-transport CO₂ per grid cell | Pollution-exposure layer for the Eco route |
+| **CHETNA-Road** gridded CO₂ emissions (Bengaluru, 2021) | Daily road-transport CO₂ per grid cell | Pollution-exposure layer for the Cleaner Air route |
 | **Kaggle Bangalore traffic** | Daily average speeds | Trained and evaluated; **not used** for routing (too little predictable signal) |
 
 Project rule: raw data is never modified. Every cleaned dataset is regenerated from code.
@@ -64,7 +64,7 @@ Project rule: raw data is never modified. Every cleaned dataset is regenerated f
                Multi-objective route search (Dijkstra / A*)
                                    │
           ┌────────────────────────┼────────────────────────┐
-       Fastest                    Eco                    Balanced
+   Fastest · Eco              Second Best            Cleaner Air
                                    │
                  Sustainability score + insights
                                    │
@@ -101,13 +101,13 @@ For each road segment, at the chosen departure time and for the chosen vehicle:
 
 The search runs over road segments, so every turn has its own cost. It then finds three **genuinely different** paths (they share at most 80 % of their length):
 
-| Route | Minimises |
-|---|---|
-| **Fastest** | Travel time |
-| **Eco** | Fuel + CO₂ + time spent in high-emission areas |
-| **Balanced** | A weighted mix of time and environmental cost (50 % / 50 %) |
+| Route | Colour | What it is |
+|---|---|---|
+| **Fastest · Eco** | 🟢 Green | The quickest route, which on these trips also burns the least fuel and emits the least CO₂ |
+| **Second Best** | 🔵 Blue | The next most fuel-efficient route, on a clearly different path |
+| **Cleaner Air** | 🟣 Purple | Passes through the least polluted areas (lowest emission exposure), often with fewer signals |
 
-When the fastest route also burns the least fuel, the labels become **Fastest · Eco**, **Second Best** and **Cleaner Air** (see section 10).
+Behind the labels, the planner searches with three costs: travel time; fuel + CO₂ + time spent in high-emission areas; and a 50 % / 50 % mix of the two.
 
 Vehicles supported: small petrol car, hybrid car, large SUV.
 
@@ -130,7 +130,7 @@ Click the score on any route card to see the breakdown.
 ## 9. Web application features
 
 - **Search or click** two places on the map, choose vehicle and departure time.
-- **Three route cards** (Fastest / Eco / Balanced, or Fastest · Eco / Second Best / Cleaner Air) with time, arrival, fuel, CO₂, signals, traffic delay and emission exposure.
+- **Three route cards** (Fastest · Eco, Second Best, Cleaner Air) with time, arrival, fuel, CO₂, signals, traffic delay and emission exposure.
 - **Congestion strip** on each card showing slow sections along the route.
 - **Turn-by-turn navigation** with voice, as a simulated drive or following real GPS.
 - **Traffic view**: roads coloured by congestion, or a heatmap.
@@ -147,16 +147,17 @@ Click the score on any route card to see the breakdown.
 
 On many short city trips **the fastest route is also the most fuel-efficient**. Smooth traffic and fewer stops mean less idling.
 
-The app always shows three different routes, so in that case the runner-up would otherwise be labelled "Eco" even though it burns *more* fuel. To avoid misleading users:
+The app always shows three different routes. Instead of calling a slower, thirstier route "eco", it labels them by what each one really offers:
 
-| Situation | Route labels and colours |
-|---|---|
-| An alternative really saves fuel | 🔵 **Fastest** · 🟢 **Eco** · 🟣 **Balanced** |
-| The fastest route is also the thriftiest | 🟢 **Fastest · Eco** · 🔵 **Second Best** · 🟣 **Cleaner Air** (or **Balanced**) |
+| Route | Colour | Why it gets this label |
+|---|---|---|
+| **Fastest · Eco** | 🟢 Green | Quickest **and** least fuel and CO₂ |
+| **Second Best** | 🔵 Blue | Next most fuel-efficient different path |
+| **Cleaner Air** | 🟣 Purple | Lowest emission exposure, often fewer signals |
 
 **Green always marks the route that truly burns the least fuel.**
 
-**Why the third route changes name:** Balanced normally scores routes on 50 % time and 50 % eco cost and lands between Fastest and Eco. When the fastest route already wins on both time and fuel, it *is* the best balance, and it is already shown. The third route must be a different path, so it is slower and uses more fuel. Its real benefit is usually **cleaner air** (lowest emission exposure, often fewer signals), so it is labelled **Cleaner Air** when that is true. The card's note also explains it, for example: "None of the other routes found saves fuel here: the fastest is also the most efficient."
+**Why Cleaner Air is slower:** the best balance of time and fuel is the fastest route itself, and it is already shown. The third route must be a different path, so it is slower and uses more fuel. Its real benefit is **cleaner air**. The Second Best card also explains this, for example: "None of the other routes found saves fuel here: the fastest is also the most efficient."
 
 ---
 
@@ -166,12 +167,12 @@ Automatic test of **150 trips** across Bengaluru (10 named trips and 140 random 
 
 - **150 / 150** trips planned successfully
 - Planning time: median **1.4 s**, slowest 7.2 s
-- The Eco route used **less fuel than the Fastest on 73 of 150 trips (49 %)**, saving up to **23 %**
-- On the other trips the fastest route was already the most efficient, and the app says so
+- On **77 of 150 trips** the fastest route was also the most fuel-efficient (**Fastest · Eco**)
+- On the other **73 trips** a slower route saved fuel, by up to **23 %**
 
-Example trips (from the route test):
+Example trips where a slower route saved fuel (from the route test):
 
-| Trip | Fastest | Eco | Saving |
+| Trip | Quickest route | Fuel-saving route | Saving |
 |---|---|---|---|
 | Yeshwanthpur → Marathahalli (SUV) | 75 min, 4.74 L, 11.13 kg CO₂ | 83 min, 4.46 L, 10.47 kg CO₂ | **0.66 kg CO₂ (6 %)** for 7.5 extra min |
 | Koramangala → Hebbal (SUV) | 67 min, 3.46 L, 8.12 kg CO₂ | 69 min, 3.37 L, 7.92 kg CO₂ | 0.20 kg CO₂ for 2.4 extra min |
